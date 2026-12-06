@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="MauiMVVMbtDemo.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:MauiMVVMbtDemo.View"
+    xmlns:viewmodels="clr-namespace:MauiMVVMbtDemo.ViewModel"
+    x:DataType="viewmodels:MainViewModel"
+    Shell.FlyoutBehavior="Flyout"
+    Title="MauiMVVMbtDemo">
+    <Shell.BindingContext>
+        <viewmodels:MainViewModel />
+    </Shell.BindingContext>
+    <FlyoutItem Title="Solar Data">
+        <ShellContent
+            
+            ContentTemplate="{DataTemplate local:MainPage}"
+            Route="MainPage" />
+    </FlyoutItem>
+    <FlyoutItem Title="Solar Line Graph">
+        <ShellContent
+           
+            ContentTemplate="{DataTemplate local:GraphView}"
+            Route="GraphView" />
+    </FlyoutItem>
+    <FlyoutItem Title="Raw Data">
+        <ShellContent
+         
+            ContentTemplate="{DataTemplate local:RawDataView}"
+            Route="RawDataView" />
+    </FlyoutItem>
+    <Shell.FlyoutFooter>
+        <VerticalStackLayout Padding="10" Spacing="6">
+            <Label
+                Text="Blutooth"
+                FontAttributes="Bold" />
+            <Button Text="Test" Command="{Binding TestCommand}" />
+            <Label
+                Text="{Binding BluStatus}" />
+        </VerticalStackLayout>
+    </Shell.FlyoutFooter>
+
+</Shell>
