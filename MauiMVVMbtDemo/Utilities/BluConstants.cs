@@ -14,5 +14,7 @@ namespace MauiMVVMbtDemo.Utilities
         public const int CONNECT_ATTEMPTS = 3; // Android: retries for error 133
         public const int CONNECT_RETRY_DELAY_MS = 1000;
         public const int REQUESTED_MTU = 100; // room for the 39-byte packet in one notification
+        public const int MAX_WRITE_LENGTH = 40; // [SEND] maxLength of the characteristic in meadowBTport
+
     }
 }

@@ -248,6 +248,12 @@ public partial class MainViewModel : ObservableObject
     string rawPacket = "";
     [ObservableProperty]
     int packetCount;
+
+    [ObservableProperty]
+    string sendText = "###1111196"; // [SEND] bound to the Entry on the Raw Data page
+    [ObservableProperty]
+    string sendStatus = ""; // [SEND] shown under the Send button
+
     async Task StartNotificationsAsync()
     {
         ICharacteristic? characteristic = packetCharacteristic;
@@ -284,6 +290,44 @@ public partial class MainViewModel : ObservableObject
         string newPacket = Encoding.UTF8.GetString(data);
         MainThread.BeginInvokeOnMainThread(() => ProcessPacket(newPacket));
     }
+
+    // ---------- [BLUETOOTH] [SEND] send a control packet to the Meadow ----------
+    // bound to the Send button on the Raw Data page; sends the text in the Entry (SendText)
+    [RelayCommand]
+    async Task SendAsync()
+    {
+        // [SEND] 1. check there is a connection and something to send
+        ICharacteristic? characteristic = packetCharacteristic;
+        if (characteristic == null)
+        {
+            SendStatus = "Not connected - connect first";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(SendText))
+        {
+            SendStatus = "Nothing to send";
+            return;
+        }
+        // [SEND] 2. add \r\n like the USB version and convert to ASCII bytes
+        string messageOut = SendText.Trim() + "\r\n";
+        byte[] messageBytes = Encoding.ASCII.GetBytes(messageOut);
+        if (messageBytes.Length > BluConstants.MAX_WRITE_LENGTH)
+        {
+            SendStatus = $"Too long - the Meadow accepts up to {BluConstants.MAX_WRITE_LENGTH} characters";
+            return;
+        }
+        // [SEND] 3. write it - the Meadow runs BluetoothMessage_Received on every write
+        try
+        {
+            await characteristic.WriteAsync(messageBytes);
+            SendStatus = $"Sent {messageOut.TrimEnd()}";
+        }
+        catch (Exception ex)
+        {
+            SendStatus = $"Send failed: {ex.Message}";
+        }
+    }
+
     // [DATA] check, count, parse and display a packet (runs on the UI thread)
     void ProcessPacket(string newPacket)
     {

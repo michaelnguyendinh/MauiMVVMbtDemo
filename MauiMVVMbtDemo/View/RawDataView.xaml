@@ -22,5 +22,14 @@
         <Label Text="{Binding SkippedPackets, StringFormat='Skipped packets: {0}'}"/>
         <Label Text="{Binding DuplicatePackets, StringFormat='Duplicate packets: {0}'}"/>
         <Label Text="{Binding PacketsPerSecond, StringFormat='Packets per second: {0}'}"/>
+
+        <!-- [SEND] ###1111196 turns all four outputs on; ###0000192 turns them off -->
+        <Label Text="Send to Meadow (###bbbbCHK sets outputs D06-D09):" Margin="0,20,0,0"/>
+        <HorizontalStackLayout Spacing="10">
+            <Button Text="Send" Command="{Binding SendCommand}"/>
+            <Entry Text="{Binding SendText}" WidthRequest="160"/>
+        </HorizontalStackLayout>
+        <Label Text="{Binding SendStatus}"/>
+        
     </VerticalStackLayout>
 </ContentPage>
