@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Plugin.BLE;
@@ -139,9 +140,16 @@ public partial class MainViewModel : ObservableObject
                 await DisconnectAsync("Packet characteristic not found");
                 return;
             }
+            if (!packetCharacteristic.CanUpdate)
+            {
+                await DisconnectAsync("No Notify on the Meadow - deploy the latest meadowBTport");
+                return;
+            }
             IsConnected = true;
             ConnectText = "Disconnect";
             BluStatus = $"Connected to {device.Name}";
+            PacketCount = 0;
+            await StartNotificationsAsync();
         }
         catch (Exception ex)
         {
@@ -185,6 +193,7 @@ public partial class MainViewModel : ObservableObject
     }
     async Task DisconnectAsync(string status)
     {
+        await StopNotificationsAsync();
         IDevice? device = connectedDevice;
         ClearConnection(status);
         // the connect never got that far (for example, all tries failed): there is no link to close
@@ -198,6 +207,7 @@ public partial class MainViewModel : ObservableObject
     }
     void ClearConnection(string status)
     {
+        DetachNotifications();
         connectedDevice = null;
         packetCharacteristic = null;
         IsConnected = false;
@@ -216,6 +226,55 @@ public partial class MainViewModel : ObservableObject
     void Adapter_DeviceConnectionLost(object? sender, DeviceErrorEventArgs e)
     {
         MainThread.BeginInvokeOnMainThread(() => ClearConnection($"Connection lost: {e.ErrorMessage}"));
+    }
+
+
+    // ---------- [BLUETOOTH] notifications: the Meadow pushes each packet ----------
+    bool notificationsOn;
+    [ObservableProperty]
+    string rawPacket = "";
+    [ObservableProperty]
+    int packetCount;
+    async Task StartNotificationsAsync()
+    {
+        ICharacteristic? characteristic = packetCharacteristic;
+        if (characteristic == null)
+            return;
+        characteristic.ValueUpdated += PacketCharacteristic_ValueUpdated;
+        await characteristic.StartUpdatesAsync(); // subscribe: writes the Meadow's CCCD
+        notificationsOn = true;
+    }
+    // unsubscribe while still connected
+    async Task StopNotificationsAsync()
+    {
+        if (packetCharacteristic != null && notificationsOn)
+        {
+            try { await packetCharacteristic.StopUpdatesAsync(); }
+            catch (Exception ex) { Debug.WriteLine($"StopUpdates failed: {ex.Message}"); }
+        }
+    }
+    // unhook the event (also used when the link is already gone)
+    void DetachNotifications()
+    {
+        if (packetCharacteristic != null)
+            packetCharacteristic.ValueUpdated -= PacketCharacteristic_ValueUpdated;
+        notificationsOn = false;
+    }
+
+    // runs on a Bluetooth thread for every notification, 10 times a second
+    void PacketCharacteristic_ValueUpdated(object? sender, CharacteristicUpdatedEventArgs e)
+    {
+        byte[] data = e.Characteristic.Value;
+        if (data == null || data.Length == 0)
+            return;
+        // turn it into a string now: Value changes again with the next notification
+        string newPacket = Encoding.UTF8.GetString(data);
+        MainThread.BeginInvokeOnMainThread(() => ProcessPacket(newPacket));
+    }
+    void ProcessPacket(string newPacket)
+    {
+        PacketCount++;
+        RawPacket = newPacket.TrimEnd('\r', '\n', '\0');
     }
 
 }

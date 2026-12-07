@@ -12,5 +12,10 @@
             FontSize="24"/>
         <Label
             Text="{Binding BluStatus}" />
+        <Label Text="{Binding RawPacket}" FontFamily="Consolas" FontSize="16"/>
+        <HorizontalStackLayout>
+            <Label Text="Packets received: "/>
+            <Label Text="{Binding PacketCount}"/>
+        </HorizontalStackLayout>
     </VerticalStackLayout>
 </ContentPage>
