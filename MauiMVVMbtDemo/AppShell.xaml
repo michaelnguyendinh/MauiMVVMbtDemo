@@ -34,11 +34,12 @@
             <Label Text="Bluetooth" FontAttributes="Bold"/>
             <HorizontalStackLayout Spacing="6">
                 <Button Text="Scan" Command="{Binding ScanCommand}"/>
-                <ActivityIndicator IsRunning="{Binding isScanning}" IsVisible="{Binding isScanning}" HeightRequest="30"/>
+                <ActivityIndicator IsRunning="{Binding IsScanning}" IsVisible="{Binding IsScanning}" HeightRequest="30"/>
+                <Button Text="{Binding ConnectText}" Command="{Binding ConnectDisconnectCommand}"/>
             </HorizontalStackLayout>
             <Picker Title="Pick a device"
                 ItemsSource="{Binding DeviceNames}"
-                SelectedIndex="{Binding selectedDeviceIndex}"/>
+                SelectedIndex="{Binding SelectedDeviceIndex}"/>
             <Label Text="{Binding BluStatus}"/>
         </VerticalStackLayout>
     </Shell.FlyoutFooter>
