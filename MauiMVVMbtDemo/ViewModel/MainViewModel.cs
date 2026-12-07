@@ -11,12 +11,25 @@ using MauiMVVMbtDemo.Utilities;
 using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.EventArgs;
 using System.Collections.ObjectModel;
+using MauiMVVMbtDemo.Model;
+
 namespace MauiMVVMbtDemo.ViewModel;
 
 public partial class MainViewModel : ObservableObject
 {
     [ObservableProperty]
     string bluStatus = "Not Connected";
+
+    // ---------- [DATA] ----------
+    public SolarData SolarData { get; } = new SolarData();
+    [ObservableProperty] int goodPackets;
+    [ObservableProperty] int badPackets;
+    [ObservableProperty] int skippedPackets; // packet numbers that never arrived
+    [ObservableProperty] int duplicatePackets; // the same packet twice in a row
+    [ObservableProperty] double packetsPerSecond;
+    int lastPacketNumber = -1;
+    int packetsThisSecond;
+    readonly Stopwatch rateTimer = new();
 
     // ---------- [BLUETOOTH] ----------
     readonly IBluetoothLE bluetoothLE = CrossBluetoothLE.Current;
@@ -148,7 +161,7 @@ public partial class MainViewModel : ObservableObject
             IsConnected = true;
             ConnectText = "Disconnect";
             BluStatus = $"Connected to {device.Name}";
-            PacketCount = 0;
+            ResetCounters();
             await StartNotificationsAsync();
         }
         catch (Exception ex)
@@ -271,10 +284,56 @@ public partial class MainViewModel : ObservableObject
         string newPacket = Encoding.UTF8.GetString(data);
         MainThread.BeginInvokeOnMainThread(() => ProcessPacket(newPacket));
     }
+    // [DATA] check, count, parse and display a packet (runs on the UI thread)
     void ProcessPacket(string newPacket)
     {
         PacketCount++;
         RawPacket = newPacket.TrimEnd('\r', '\n', '\0');
+        if (!SolarData.IsValidPacket(newPacket) ||
+        !int.TryParse(newPacket.Substring(3, 3), out int packetNumber))
+        {
+            BadPackets++;
+            return;
+        }
+        // packet numbers count 000-999, then wrap back to 000
+        if (packetNumber == lastPacketNumber)
+        {
+            DuplicatePackets++; // already shown
+            return;
+        }
+        if (lastPacketNumber >= 0)
+            SkippedPackets += (packetNumber - lastPacketNumber + 1000) % 1000 - 1;
+        lastPacketNumber = packetNumber;
+        GoodPackets++;
+        UpdatePacketRate();
+        SolarData.ValidPacket = RawPacket;
+        SolarData.ParseSolarData(newPacket);
+        SolarData.SolarVoltage = SolarData.GetVoltage(SolarData.analogVoltage[0]);
+    }
+    // [DATA] good packets per second, published once a second
+    void UpdatePacketRate()
+    {
+        if (!rateTimer.IsRunning)
+            rateTimer.Start();
+        packetsThisSecond++;
+        if (rateTimer.ElapsedMilliseconds >= 1000)
+        {
+            PacketsPerSecond = Math.Round(packetsThisSecond * 1000.0 / rateTimer.ElapsedMilliseconds, 1);
+            packetsThisSecond = 0;
+            rateTimer.Restart();
+        }
+    }
+    void ResetCounters()
+    {
+        PacketCount = 0;
+        GoodPackets = 0;
+        BadPackets = 0;
+        SkippedPackets = 0;
+        DuplicatePackets = 0;
+        PacketsPerSecond = 0;
+        lastPacketNumber = -1;
+        packetsThisSecond = 0;
+        rateTimer.Reset();
     }
 
 }

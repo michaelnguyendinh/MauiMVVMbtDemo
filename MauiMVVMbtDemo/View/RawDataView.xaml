@@ -17,5 +17,10 @@
             <Label Text="Packets received: "/>
             <Label Text="{Binding PacketCount}"/>
         </HorizontalStackLayout>
+        <Label Text="{Binding GoodPackets, StringFormat='Good packets: {0}'}"/>
+        <Label Text="{Binding BadPackets, StringFormat='Bad packets: {0}'}"/>
+        <Label Text="{Binding SkippedPackets, StringFormat='Skipped packets: {0}'}"/>
+        <Label Text="{Binding DuplicatePackets, StringFormat='Duplicate packets: {0}'}"/>
+        <Label Text="{Binding PacketsPerSecond, StringFormat='Packets per second: {0}'}"/>
     </VerticalStackLayout>
 </ContentPage>
