@@ -12,6 +12,6 @@
         <HorizontalStackLayout Spacing="10" Margin="0,20,0,0">
             <Label Text="Solar voltage" FontSize="20" VerticalOptions="Center"/>
             <Label Text="{Binding SolarData.SolarVoltage}" FontSize="32" FontAttributes="Bold"/>
-        </HorizontalStackLayout
+        </HorizontalStackLayout>
     </VerticalStackLayout>
 </ContentPage>
