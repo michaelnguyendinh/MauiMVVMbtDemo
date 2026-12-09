@@ -26,4 +26,19 @@ public partial class SolarData : ObservableObject
             analogVoltage[i] = double.Parse(packet.Substring(6 + i * 4, 4));
     }
     public string GetVoltage(double milliVolts) => (milliVolts / 1000.0).ToString("0.00 V");
+
+    // [SOLAR] supercap voltage in mV: A01 (+ terminal) minus A02 (- terminal, top of the shunt)
+    public double GetSupercapMilliVolts() =>
+        SolarBoard.SupercapMilliVolts(analogVoltage[SolarBoard.SupercapPlusIndex], analogVoltage[SolarBoard.ShuntTopIndex]);
+
+    // [SOLAR] [CALIBRATION] supercap current in mA, using the saved zero and scale
+    public double GetBatteryCurrent() => CurrentCalibration.BatteryMilliAmps(analogVoltage);
+
+    // [SOLAR] LED current in mA from the voltage across its 100 ohm resistor.
+    // anodeIndex is SolarBoard.Led1AnodeIndex (A04) or SolarBoard.Led2AnodeIndex (A03).
+    public double GetLedCurrent(int anodeIndex)
+    {
+        double milliAmps = SolarBoard.LedMilliAmps(analogVoltage[SolarBoard.SupercapPlusIndex], analogVoltage[anodeIndex]);
+        return Math.Max(0, milliAmps);      // an LED can't conduct backwards
+    }
 }

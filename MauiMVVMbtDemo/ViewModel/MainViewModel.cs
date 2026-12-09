@@ -12,6 +12,8 @@ using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.EventArgs;
 using System.Collections.ObjectModel;
 using MauiMVVMbtDemo.Model;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
 
 namespace MauiMVVMbtDemo.ViewModel;
 
@@ -30,6 +32,12 @@ public partial class MainViewModel : ObservableObject
     int lastPacketNumber = -1;
     int packetsThisSecond;
     readonly Stopwatch rateTimer = new();
+
+    // ---------- [GRAPHICS] ----------
+    public ISeries[] SeriesCollection { get; private set; } = new ISeries[]
+    {
+        new LineSeries<double> { Values = new double[] { 2, 5, 3, 6, 4 } }
+    };
 
     // ---------- [BLUETOOTH] ----------
     readonly IBluetoothLE bluetoothLE = CrossBluetoothLE.Current;
