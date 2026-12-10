@@ -7,6 +7,7 @@ namespace MauiMVVMbtDemo.Model;   // change to your namespace if it is different
 //   A1 = supercap +, A2 = supercap - (top of the shunt), supercap voltage = A1 - A2
 public static class SolarBoard
 {
+
     // [SOLAR] index into SolarData.analogVoltage (values are in millivolts)
     public const int PanelIndex = 0;          // A0: solar panel + (before D1)
     public const int SupercapPlusIndex = 1;   // A1: supercap +, D1 cathode, LED supply
@@ -67,6 +68,7 @@ public static class SolarBoard
         !led1On && !led2On && (a0MilliVolts - a1MilliVolts) < DiodeOffMilliVolts;
 
     // [SOLAR] [SEND] build "###bbbb" + checksum for D06-D09. The LEDs are active low: '0' turns an LED on.
+    // ControlPacket(true, true) returns "###0011194" (both LEDs on).
     public static string ControlPacket(bool led1On, bool led2On, bool d08High = true, bool d09High = true)
     {
         string bits = $"{(led1On ? '0' : '1')}{(led2On ? '0' : '1')}{(d08High ? '1' : '0')}{(d09High ? '1' : '0')}";

@@ -14,6 +14,8 @@ using System.Collections.ObjectModel;
 using MauiMVVMbtDemo.Model;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using SkiaSharp;
 
 namespace MauiMVVMbtDemo.ViewModel;
 
@@ -33,23 +35,58 @@ public partial class MainViewModel : ObservableObject
     int packetsThisSecond;
     readonly Stopwatch rateTimer = new();
 
-    // ---------- [GRAPHICS] ----------
-    public ISeries[] SeriesCollection { get; private set; } = new ISeries[]
+    // ---------- [GRAPHICS] six live lines ----------
+    readonly ObservableCollection<double>[] channelData = new ObservableCollection<double>[6];
+    readonly SKColor[] channelColors =
+    { SKColors.Red, SKColors.Green, SKColors.Blue, SKColors.Orange, SKColors.Gold, SKColors.Purple };
+    [ObservableProperty]
+    int numberOfPoints = 1000; // 100 s of data at 10 points a second
+    public ISeries[] SeriesCollection { get; private set; } = Array.Empty<ISeries>();
+    void SetupGraphView()
     {
-        new LineSeries<double> { Values = new double[] { 2, 5, 3, 6, 4 } }
-    };
+        var series = new ISeries[6];
+        for (int i = 0; i < 6; i++)
+        {
+            channelData[i] = new ObservableCollection<double>();
+            series[i] = new LineSeries<double>
+            {
+                Name = $"A0{i}",
+                Values = channelData[i],
+                Stroke = new SolidColorPaint(channelColors[i]) { StrokeThickness = 3 },
+                GeometryFill = null, // no dot at each point
+                GeometryStroke = null,
+                Fill = null // no shading under the line
+            };
+        }
+        SeriesCollection = series;
+    }
+    void UpdateGraph()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            channelData[i].Add(SolarData.analogVoltage[i]);
+            while (channelData[i].Count > NumberOfPoints)
+                channelData[i].RemoveAt(0);
+        }
+    }
 
     // ---------- [BLUETOOTH] ----------
     readonly IBluetoothLE bluetoothLE = CrossBluetoothLE.Current;
     readonly IAdapter adapter = CrossBluetoothLE.Current.Adapter;
     readonly List<IDevice> devices = new(); // devices found by the last scan
     public ObservableCollection<string> DeviceNames { get; } = new();
+
     [ObservableProperty]
     int selectedDeviceIndex = -1;
     [ObservableProperty]
     bool isScanning;
     public MainViewModel()
     {
+        SetupGraphView();
+        // [SOLAR] [CALIBRATION] the R7 fitted and the zero measured for it, saved on this device
+        SelectedR7Index = Math.Clamp(Microsoft.Maui.Storage.Preferences.Default.Get(R7ChoiceKey, SolarBoard.DefaultR7Choice),
+                                     0, SolarBoard.R7Choices.Length - 1);
+        ApplyR7Choice();
         BluStatus = $"Bluetooth: {bluetoothLE.State}";
         bluetoothLE.StateChanged += (s, e) =>
         MainThread.BeginInvokeOnMainThread(() => BluStatus = $"Bluetooth: {e.NewState}");
@@ -59,6 +96,7 @@ public partial class MainViewModel : ObservableObject
         adapter.DeviceDiscovered += Adapter_DeviceDiscovered;
         adapter.DeviceDisconnected += Adapter_DeviceDisconnected;
         adapter.DeviceConnectionLost += Adapter_DeviceConnectionLost;
+        InitMqtt();
     }
 
     // ---------- [BLUETOOTH] scan ----------
@@ -302,38 +340,195 @@ public partial class MainViewModel : ObservableObject
     // ---------- [BLUETOOTH] [SEND] send a control packet to the Meadow ----------
     // bound to the Send button on the Raw Data page; sends the text in the Entry (SendText)
     [RelayCommand]
-    async Task SendAsync()
-    {
+    async Task SendAsync() => await SendPacketAsync(SendText);
+
+    // [SEND] send any packet; true only if the write reached the Meadow (the LED pictures rely on this)
+    public async Task<bool> SendPacketAsync(string messageOut)
+    {       
         // [SEND] 1. check there is a connection and something to send
         ICharacteristic? characteristic = packetCharacteristic;
         if (characteristic == null)
         {
             SendStatus = "Not connected - connect first";
-            return;
+            return false;
         }
-        if (string.IsNullOrWhiteSpace(SendText))
+        if (string.IsNullOrWhiteSpace(messageOut))
         {
             SendStatus = "Nothing to send";
-            return;
+            return false;
         }
         // [SEND] 2. add \r\n like the USB version and convert to ASCII bytes
-        string messageOut = SendText.Trim() + "\r\n";
+        messageOut = messageOut.Trim() + "\r\n";
         byte[] messageBytes = Encoding.ASCII.GetBytes(messageOut);
         if (messageBytes.Length > BluConstants.MAX_WRITE_LENGTH)
         {
             SendStatus = $"Too long - the Meadow accepts up to {BluConstants.MAX_WRITE_LENGTH} characters";
-            return;
+            return false;
         }
         // [SEND] 3. write it - the Meadow runs BluetoothMessage_Received on every write
         try
         {
             await characteristic.WriteAsync(messageBytes);
             SendStatus = $"Sent {messageOut.TrimEnd()}";
+            return true;
         }
         catch (Exception ex)
         {
             SendStatus = $"Send failed: {ex.Message}";
+            return false;
         }
+    }
+
+    // ---------- [SOLAR] [SEND] LED picture buttons ----------
+    // One control packet sets both LEDs, so the app remembers each LED's state.
+    // Both LEDs are off after the Meadow powers up.
+    bool led1IsOn;
+    bool led2IsOn;
+
+    // file name of the picture each ImageButton shows
+    [ObservableProperty]
+    string led1Image = "ledoff.png";
+
+    [ObservableProperty]
+    string led2Image = "ledoff.png";
+
+    // [RelayCommand] makes ToggleLed1Command and ToggleLed2Command (it drops "Async")
+    [RelayCommand]
+    Task ToggleLed1Async() => SetLedsAsync(!led1IsOn, led2IsOn);
+
+    [RelayCommand]
+    Task ToggleLed2Async() => SetLedsAsync(led1IsOn, !led2IsOn);
+
+    // send the packet for both LEDs; change the state and pictures only if it was sent
+    async Task SetLedsAsync(bool led1On, bool led2On)
+    {
+        if (await SendPacketAsync(SolarBoard.ControlPacket(led1On, led2On)))
+        {
+            led1IsOn = led1On;
+            led2IsOn = led2On;
+            Led1Image = led1IsOn ? "ledon.png" : "ledoff.png";
+            Led2Image = led2IsOn ? "ledon.png" : "ledoff.png";
+        }
+    }
+
+    // ---------- [TRIM] [CALIBRATION] Vref (R6), the zero, the scale and the R7 gain (Raw Data page) ----------
+    // With no current flowing (panel covered, both LEDs off), A05 = U1C gain x Vref.
+    //   R6:        turn the trimmer until U1 reads 1000 mV (A05 = 1500 mV with R7 = 20k)
+    //   Set zero:  saves A05 now as the zero
+    //   Set scale: panel covered, LEDs on: scale (mV per mA) = (zero - A05) / LED current
+    const string R7ChoiceKey = "V6R7Choice";
+
+    [ObservableProperty] string trimSupplyText = "Supercap ---- mV";
+    [ObservableProperty] string trimA5Text = "A05 ---- mV";
+    [ObservableProperty] string trimU1Text = "U1 ---- mV";
+    [ObservableProperty] string zeroText = "";
+    [ObservableProperty] string scaleText = "";
+    [ObservableProperty] string rangeText = "";
+    [ObservableProperty] string r6TargetText = "";
+
+    // [SOLAR] the R7 choices for the picker on the Raw Data page
+    public R7Choice[] R7Choices => SolarBoard.R7Choices;
+
+    [ObservableProperty] int selectedR7Index = SolarBoard.DefaultR7Choice;
+
+    // a new R7 was picked: save the choice and use it
+    partial void OnSelectedR7IndexChanged(int value)
+    {
+        if (value < 0 || value >= SolarBoard.R7Choices.Length)
+            return;
+        Microsoft.Maui.Storage.Preferences.Default.Set(R7ChoiceKey, value);
+        ApplyR7Choice();
+    }
+
+    // use the chosen R7: new gain, and the zero and scale saved for it
+    void ApplyR7Choice()
+    {
+        int index = Math.Clamp(SelectedR7Index, 0, SolarBoard.R7Choices.Length - 1);
+        SolarBoard.R7Ohms = SolarBoard.R7Choices[index].Ohms;
+        CurrentCalibration.Load();
+        R6TargetText = $"R6 target: U1 = {SolarBoard.VrefMilliVolts:0} mV (A05 = {SolarBoard.NominalZeroMilliVolts:0} mV) with no current";
+        UpdateCalibrationText();
+    }
+
+    // show the zero, the scale and the range they give
+    void UpdateCalibrationText()
+    {
+        string zeroSource = CurrentCalibration.ZeroIsMeasured ? "measured" : "design value: press Set zero";
+        ZeroText = $"Zero: A05 {CurrentCalibration.ZeroMilliVolts:0.0} mV ({zeroSource})";
+        string scaleSource = CurrentCalibration.ScaleIsSetOnDevice ? "set on this device" : "design value: press Set scale";
+        ScaleText = $"Scale: {CurrentCalibration.MilliVoltsPerMilliAmp:0.00} mV per mA, shunt path {CurrentCalibration.ShuntOhms * 1000:0.0} mohm ({scaleSource})";
+        RangeText = $"Range: {CurrentCalibration.MinMilliAmps:0} to +{CurrentCalibration.MaxMilliAmps:0} mA";
+    }
+
+    // live readings for trimming R6 (called from ProcessPacket)
+    void UpdateTrimDisplay()
+    {
+        double supply = SolarData.GetSupercapMilliVolts();
+        double a5 = SolarData.analogVoltage[SolarBoard.CurrentIndex];
+        TrimSupplyText = $"Supercap {supply:0} mV";
+        TrimA5Text = $"A05 {a5:0.0} mV";
+        TrimU1Text = $"U1 {a5 / SolarBoard.BufferGain:0.0} mV";    // A05 = U1C gain x U1
+    }
+
+    // [CALIBRATION] save A05 now as the zero; only allowed while no current flows
+    [RelayCommand]
+    void SetZero()
+    {
+        double[] mv = SolarData.analogVoltage;
+        if (GoodPackets == 0)
+        {
+            ZeroText = "Set zero: connect to the board first";
+            return;
+        }
+        if (!SolarBoard.IsZeroCurrent(mv[SolarBoard.PanelIndex], mv[SolarBoard.SupercapPlusIndex], led1IsOn, led2IsOn))
+        {
+            ZeroText = "Set zero: turn both LEDs off and cover the panel first";
+            return;
+        }
+        CurrentCalibration.SetZero(mv[SolarBoard.CurrentIndex]);
+        UpdateCalibrationText();
+    }
+
+    [RelayCommand]
+    void ResetZero()
+    {
+        CurrentCalibration.ResetZero();
+        UpdateCalibrationText();
+    }
+
+    // [CALIBRATION] set the scale from the LED current: panel covered, one or both LEDs on
+    [RelayCommand]
+    void SetScale()
+    {
+        double[] mv = SolarData.analogVoltage;
+        if (GoodPackets == 0)
+        {
+            ScaleText = "Set scale: connect to the board first";
+            return;
+        }
+        if (!led1IsOn && !led2IsOn)
+        {
+            ScaleText = "Set scale: turn one or both LEDs on first (panel covered)";
+            return;
+        }
+        if (mv[SolarBoard.PanelIndex] - mv[SolarBoard.SupercapPlusIndex] >= SolarBoard.DiodeOffMilliVolts)
+        {
+            ScaleText = "Set scale: cover the panel first";
+            return;
+        }
+        double ledMilliAmps = (led1IsOn ? SolarData.GetLedCurrent(SolarBoard.Led1AnodeIndex) : 0) +
+                              (led2IsOn ? SolarData.GetLedCurrent(SolarBoard.Led2AnodeIndex) : 0);
+        string? problem = CurrentCalibration.SetScale(mv[SolarBoard.CurrentIndex], ledMilliAmps);
+        ScaleText = problem != null ? "Set scale: " + problem : ScaleText;
+        if (problem == null)
+            UpdateCalibrationText();
+    }
+
+    [RelayCommand]
+    void ResetScale()
+    {
+        CurrentCalibration.ResetScale();
+        UpdateCalibrationText();
     }
 
     // [DATA] check, count, parse and display a packet (runs on the UI thread)
@@ -361,6 +556,15 @@ public partial class MainViewModel : ObservableObject
         SolarData.ValidPacket = RawPacket;
         SolarData.ParseSolarData(newPacket);
         SolarData.SolarVoltage = SolarData.GetVoltage(SolarData.analogVoltage[0]);
+        SolarData.BatteryVoltage = SolarData.GetVoltage(SolarData.GetSupercapMilliVolts());   // [SOLAR] A01 - A02
+        // [SOLAR] show the size of the current, and say which way it flows (+ = charging)
+        double batteryMilliAmps = SolarData.GetBatteryCurrent();
+        string direction = Math.Abs(batteryMilliAmps) < 0.05 ? "" : batteryMilliAmps > 0 ? " charging" : " discharging";
+        SolarData.BatteryCurrent = $"{Math.Abs(batteryMilliAmps):0.0} mA{direction}";
+        SolarData.Led1Current = $"{SolarData.GetLedCurrent(SolarBoard.Led1AnodeIndex):0.0} mA";
+        SolarData.Led2Current = $"{SolarData.GetLedCurrent(SolarBoard.Led2AnodeIndex):0.0} mA";
+        UpdateGraph();
+        UpdateTrimDisplay();                 // [TRIM] live readings on the Raw Data page
     }
     // [DATA] good packets per second, published once a second
     void UpdatePacketRate()
@@ -386,6 +590,7 @@ public partial class MainViewModel : ObservableObject
         lastPacketNumber = -1;
         packetsThisSecond = 0;
         rateTimer.Reset();
+        SolarData.ResetAverage();            // [DATA] new sliding window for each connection
     }
 
 }

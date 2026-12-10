@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:MauiMVVMbtDemo.ViewModel"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.Maui;assembly=LiveChartsCore.SkiaSharpView.Maui"
+             x:Class="MauiMVVMbtDemo.View.MqttGraphView"
+             Title="MQTT Graph"
+             x:DataType="viewmodels:MainViewModel">
+    <!-- [MQTT] [GRAPHICS] Heltec temperature (left chart, °C) and humidity (right chart, %) -->
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,*" RowSpacing="10" ColumnSpacing="10" Padding="10">
+        <HorizontalStackLayout Grid.ColumnSpan="2" Spacing="20">
+            <Label Text="{Binding MqttTemperature, StringFormat='Temperature: {0}'}" TextColor="Red" FontSize="18"/>
+            <Label Text="{Binding MqttHumidity, StringFormat='Humidity: {0}'}" TextColor="DodgerBlue" FontSize="18"/>
+            <Entry Text="{Binding MqttNumberOfPoints}" Keyboard="Numeric" WidthRequest="70"/>
+            <Label Text="points" VerticalOptions="Center"/>
+        </HorizontalStackLayout>
+        <lvc:CartesianChart Grid.Row="1"
+                            Series="{Binding MqttTempSeries}"
+                            YAxes="{Binding MqttTempYAxes}"
+                            LegendPosition="Top"
+                            EasingFunction="{x:Null}"/>
+        <lvc:CartesianChart Grid.Row="1" Grid.Column="1"
+                            Series="{Binding MqttHumSeries}"
+                            YAxes="{Binding MqttHumYAxes}"
+                            LegendPosition="Top"
+                            EasingFunction="{x:Null}"/>
+    </Grid>
+</ContentPage>

@@ -13,5 +13,40 @@
             <Label Text="Solar voltage" FontSize="20" VerticalOptions="Center"/>
             <Label Text="{Binding SolarData.SolarVoltage}" FontSize="32" FontAttributes="Bold"/>
         </HorizontalStackLayout>
+        <!-- [SOLAR] supercap voltage (A01 - A02) and current (+ charging, - discharging) -->
+        <HorizontalStackLayout Spacing="10">
+            <Label Text="Supercap voltage" FontSize="20" VerticalOptions="Center"/>
+            <Label Text="{Binding SolarData.BatteryVoltage}" FontSize="32" FontAttributes="Bold"/>
+        </HorizontalStackLayout>
+        <HorizontalStackLayout Spacing="10">
+            <Label Text="Battery current" FontSize="20" VerticalOptions="Center"/>
+            <Label Text="{Binding SolarData.BatteryCurrent}" FontSize="32" FontAttributes="Bold"/>
+        </HorizontalStackLayout>
+
+        <!-- [DATA] how many readings the sliding window averages (1 to 100) -->
+        <HorizontalStackLayout Spacing="6" HorizontalOptions="Center" Margin="0,20,0,10">
+            <Label Text="Average" VerticalOptions="Center"/>
+            <Entry Text="{Binding SolarData.NumberOfSamples}" Keyboard="Numeric" WidthRequest="70"/>
+            <Label Text="readings" VerticalOptions="Center"/>
+        </HorizontalStackLayout>
+
+        <!-- [SOLAR] [SEND] LED pictures: clicking one flips that LED (see MainViewModel) -->
+        <HorizontalStackLayout Spacing="40" HorizontalOptions="Center">
+            <VerticalStackLayout Spacing="6">
+                <Label Text="LED 1" FontAttributes="Bold" HorizontalOptions="Center"/>
+                <ImageButton Source="{Binding Led1Image}" Command="{Binding ToggleLed1Command}"
+                             HeightRequest="120" WidthRequest="120" Aspect="AspectFit"
+                             BackgroundColor="Transparent"/>
+                <Label Text="{Binding SolarData.Led1Current}" HorizontalOptions="Center"/>
+            </VerticalStackLayout>
+            <VerticalStackLayout Spacing="6">
+                <Label Text="LED 2" FontAttributes="Bold" HorizontalOptions="Center"/>
+                <ImageButton Source="{Binding Led2Image}" Command="{Binding ToggleLed2Command}"
+                             HeightRequest="120" WidthRequest="120" Aspect="AspectFit"
+                             BackgroundColor="Transparent"/>
+                <Label Text="{Binding SolarData.Led2Current}" HorizontalOptions="Center"/>
+            </VerticalStackLayout>
+        </HorizontalStackLayout>
+        <Label Text="{Binding SendStatus}" HorizontalOptions="Center"/>
     </VerticalStackLayout>
 </ContentPage>

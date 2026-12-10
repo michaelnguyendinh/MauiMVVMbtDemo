@@ -6,8 +6,9 @@
              Title="Raw Data"
              x:DataType="viewmodels:MainViewModel">
 
+    <ScrollView>
     <VerticalStackLayout Padding="20" Spacing="10">
-        <Label 
+        <Label
             Text="Raw Data"
             FontSize="24"/>
         <Label
@@ -23,6 +24,35 @@
         <Label Text="{Binding DuplicatePackets, StringFormat='Duplicate packets: {0}'}"/>
         <Label Text="{Binding PacketsPerSecond, StringFormat='Packets per second: {0}'}"/>
 
+        <!-- [TRIM] [CALIBRATION] Vref, zero and gain for the V6 low-side board (averaged values).
+             With no current flowing (panel covered, both LEDs off) A05 = U1C gain x Vref. -->
+        <Label Text="Vref, zero and gain" FontAttributes="Bold" Margin="0,10,0,0"/>
+        <HorizontalStackLayout Spacing="20">
+            <Label Text="{Binding TrimSupplyText}" FontFamily="Consolas" FontSize="16"/>
+            <Label Text="{Binding TrimA5Text}" FontFamily="Consolas" FontSize="16"/>
+            <Label Text="{Binding TrimU1Text}" FontFamily="Consolas" FontSize="16"/>
+        </HorizontalStackLayout>
+        <!-- R6: turn the trimmer until U1 reads 1000 mV -->
+        <Label Text="{Binding R6TargetText}" FontFamily="Consolas" FontSize="16"/>
+        <!-- [SOLAR] R7 sits in a socket and sets U1C's gain: pick the one fitted -->
+        <HorizontalStackLayout Spacing="10">
+            <Label Text="R7 fitted:" VerticalOptions="Center"/>
+            <Picker ItemsSource="{Binding R7Choices}" SelectedIndex="{Binding SelectedR7Index}" WidthRequest="380"/>
+        </HorizontalStackLayout>
+        <!-- [CALIBRATION] Set zero: panel covered and both LEDs off -->
+        <HorizontalStackLayout Spacing="10">
+            <Button Text="Set zero" Command="{Binding SetZeroCommand}"/>
+            <Button Text="Reset zero" Command="{Binding ResetZeroCommand}"/>
+            <Label Text="{Binding ZeroText}" VerticalOptions="Center"/>
+        </HorizontalStackLayout>
+        <!-- [CALIBRATION] Set scale: panel covered, one or both LEDs on, Average 50, wait about 5 s -->
+        <HorizontalStackLayout Spacing="10">
+            <Button Text="Set scale" Command="{Binding SetScaleCommand}"/>
+            <Button Text="Reset scale" Command="{Binding ResetScaleCommand}"/>
+            <Label Text="{Binding ScaleText}" VerticalOptions="Center"/>
+        </HorizontalStackLayout>
+        <Label Text="{Binding RangeText}" FontFamily="Consolas" FontSize="16"/>
+
         <!-- [SEND] ###1111196 turns all four outputs on; ###0000192 turns them off -->
         <Label Text="Send to Meadow (###bbbbCHK sets outputs D06-D09):" Margin="0,20,0,0"/>
         <HorizontalStackLayout Spacing="10">
@@ -30,6 +60,7 @@
             <Entry Text="{Binding SendText}" WidthRequest="160"/>
         </HorizontalStackLayout>
         <Label Text="{Binding SendStatus}"/>
-        
+
     </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>
