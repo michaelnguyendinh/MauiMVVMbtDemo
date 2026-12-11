@@ -8,7 +8,7 @@
     <VerticalStackLayout Padding="20" Spacing="10">
         <Label 
             Text="Solar Data" FontSize="24"/>
-        <Label Text="{Binding SolarData.ValidPacket}" FontFamily="Consolas"/>
+        <Label Text="{Binding SolarData.ValidPacket, StringFormat='Last packet: {0}'}" FontFamily="Consolas"/>
         <HorizontalStackLayout Spacing="10" Margin="0,20,0,0">
             <Label Text="Solar voltage" FontSize="20" VerticalOptions="Center"/>
             <Label Text="{Binding SolarData.SolarVoltage}" FontSize="32" FontAttributes="Bold"/>
@@ -37,14 +37,14 @@
                 <ImageButton Source="{Binding Led1Image}" Command="{Binding ToggleLed1Command}"
                              HeightRequest="120" WidthRequest="120" Aspect="AspectFit"
                              BackgroundColor="Transparent"/>
-                <Label Text="{Binding SolarData.Led1Current}" HorizontalOptions="Center"/>
+                <Label Text="{Binding SolarData.Led1Current, StringFormat='Current: {0}'}" HorizontalOptions="Center"/>
             </VerticalStackLayout>
             <VerticalStackLayout Spacing="6">
                 <Label Text="LED 2" FontAttributes="Bold" HorizontalOptions="Center"/>
                 <ImageButton Source="{Binding Led2Image}" Command="{Binding ToggleLed2Command}"
                              HeightRequest="120" WidthRequest="120" Aspect="AspectFit"
                              BackgroundColor="Transparent"/>
-                <Label Text="{Binding SolarData.Led2Current}" HorizontalOptions="Center"/>
+                <Label Text="{Binding SolarData.Led2Current, StringFormat='Current: {0}'}" HorizontalOptions="Center"/>
             </VerticalStackLayout>
         </HorizontalStackLayout>
         <Label Text="{Binding SendStatus}" HorizontalOptions="Center"/>

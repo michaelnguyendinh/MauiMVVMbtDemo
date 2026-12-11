@@ -13,9 +13,10 @@ public static class MqttConstants
     public const string TOPIC_TEMP = "ecet260/MichaelNguyen/temperature";   // Heltec publishes
     public const string TOPIC_HUM = "ecet260/MichaelNguyen/humidity";       // Heltec publishes
     public const string TOPIC_STATUS = "ecet260/MichaelNguyen/status";      // Heltec publishes
+    public const string TOPIC_FORECAST = "ecet260/MichaelNguyen/forecast";  // Heltec publishes
     public const string TOPIC_LED = "ecet260/MichaelNguyen/led";            // app publishes, Heltec subscribes
 
     // what the Heltec's callback compares the LED message against
-    public const string LED_ON = "ON";
-    public const string LED_OFF = "OFF";
+    public const string LED_ON = "ON";  //LED on message
+    public const string LED_OFF = "OFF"; //LED off message
 }

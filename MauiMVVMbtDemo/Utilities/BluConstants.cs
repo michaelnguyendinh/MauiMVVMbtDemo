@@ -6,7 +6,7 @@ namespace MauiMVVMbtDemo.Utilities
 {
      public static class BluConstants
     {
-        public const string DEVICE_NAME_FILTER = "Meadow"; // Meadow advertises "MeadowSolar"
+        public const string DEVICE_NAME_FILTER = "MichaelNgMeadowSolar"; // Meadow advertises "MeadowSolar"
         public const ushort SERVICE_ID = 125; // the Meadow's service number
         public const string PACKET_CHARACTERISTIC = "5a5a5a56-69ab-4a49-a2f2-de5b292458f3"; // Read | Write | Notify
         public const int SCAN_TIMEOUT_MS = 5000;

@@ -17,6 +17,16 @@
                          HeightRequest="120" WidthRequest="120" Aspect="AspectFit"
                          BackgroundColor="Transparent"/>
         </VerticalStackLayout>
+
+        <!-- [MQTT] forecast: its own section, apart from the Heltec sensor readings -->
+        <Border Stroke="Gray" StrokeThickness="1" StrokeShape="RoundRectangle 10"
+                Padding="15" Margin="0,20,0,20">
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Forecast" FontSize="24" FontAttributes="Bold"/>
+                <Label Text="{Binding MqttForecast}" FontSize="20"/>
+            </VerticalStackLayout>
+        </Border>
+
         <Label Text="{Binding MqttRawMessage, StringFormat='Raw message: {0}'}" FontFamily="Consolas"/>
         <Label Text="{Binding MqttLastReceived, StringFormat='Last message at: {0}'}"/>
     </VerticalStackLayout>

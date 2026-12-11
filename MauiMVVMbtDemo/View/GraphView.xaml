@@ -8,7 +8,11 @@ Title="Solar Graph"
 x:DataType="viewmodels:MainViewModel">
     <Grid>
         <!-- EasingFunction null = no animations: smoother at 10 points a second -->
+        <!-- LegendPosition: shows which colour is which input -->
         <lvc:CartesianChart Series="{Binding SeriesCollection}"
-EasingFunction="{x:Null}"/>
+                            YAxes="{Binding SolarYAxes}"
+                            XAxes="{Binding SolarXAxes}"
+                            LegendPosition="Bottom"
+                            EasingFunction="{x:Null}"/>
     </Grid>
 </ContentPage>

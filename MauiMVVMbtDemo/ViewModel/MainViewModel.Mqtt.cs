@@ -12,6 +12,9 @@ using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using SkiaSharp;
 
+
+//This is coded using the help of Wayne's MQTT file, and help from Claude.
+
 namespace MauiMVVMbtDemo.ViewModel;
 
 // [MQTT] the MQTT half of MainViewModel; the Bluetooth half stays in MainViewModel.cs
@@ -29,6 +32,7 @@ public partial class MainViewModel
     [ObservableProperty] int mqttMessageCount;
     [ObservableProperty] string mqttHumidity = "--";
     [ObservableProperty] string mqttDeviceStatus = "--";             // the Heltec's own status message
+    [ObservableProperty] string mqttForecast = "--";                 // the Heltec's forecast message
     [ObservableProperty] string mqttLedImage = "ledoff.png";        // picture for the Heltec LED button
     bool mqttLedIsOn;
 
@@ -42,6 +46,9 @@ public partial class MainViewModel
     public ISeries[] MqttHumSeries { get; private set; } = Array.Empty<ISeries>();
     public Axis[] MqttTempYAxes { get; private set; } = Array.Empty<Axis>();
     public Axis[] MqttHumYAxes { get; private set; } = Array.Empty<Axis>();
+    // one point per message; each chart needs its own axis object
+    public Axis[] MqttTempXAxes { get; } = { new Axis { Name = "Messages" } };
+    public Axis[] MqttHumXAxes { get; } = { new Axis { Name = "Messages" } };
 
     void SetupMqttGraph()
     {
@@ -115,9 +122,10 @@ public partial class MainViewModel
                 .WithTopicFilter(MqttConstants.TOPIC_TEMP, MQTTnet.Protocol.MqttQualityOfServiceLevel.AtMostOnce)
                 .WithTopicFilter(MqttConstants.TOPIC_HUM, MQTTnet.Protocol.MqttQualityOfServiceLevel.AtMostOnce)
                 .WithTopicFilter(MqttConstants.TOPIC_STATUS, MQTTnet.Protocol.MqttQualityOfServiceLevel.AtMostOnce)
+                .WithTopicFilter(MqttConstants.TOPIC_FORECAST, MQTTnet.Protocol.MqttQualityOfServiceLevel.AtMostOnce)
                 .Build();
             await mqttClient.SubscribeAsync(options);
-            status = "MQTT: subscribed to temperature, humidity and status";
+            status = "MQTT: subscribed to temperature, humidity, status and forecast";
         }
         catch (Exception ex)
         {
@@ -173,6 +181,8 @@ public partial class MainViewModel
         }
         else if (topic == MqttConstants.TOPIC_STATUS)
             MqttDeviceStatus = text;
+        else if (topic == MqttConstants.TOPIC_FORECAST)
+            MqttForecast = text;
     }
 
     // [MQTT] [SEND] switch the Heltec's white LED by publishing to its led topic

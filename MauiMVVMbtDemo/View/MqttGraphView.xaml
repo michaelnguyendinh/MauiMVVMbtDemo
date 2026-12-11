@@ -17,11 +17,13 @@
         <lvc:CartesianChart Grid.Row="1"
                             Series="{Binding MqttTempSeries}"
                             YAxes="{Binding MqttTempYAxes}"
+                            XAxes="{Binding MqttTempXAxes}"
                             LegendPosition="Top"
                             EasingFunction="{x:Null}"/>
         <lvc:CartesianChart Grid.Row="1" Grid.Column="1"
                             Series="{Binding MqttHumSeries}"
                             YAxes="{Binding MqttHumYAxes}"
+                            XAxes="{Binding MqttHumXAxes}"
                             LegendPosition="Top"
                             EasingFunction="{x:Null}"/>
     </Grid>

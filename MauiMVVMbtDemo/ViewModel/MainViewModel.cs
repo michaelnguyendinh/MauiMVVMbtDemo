@@ -42,6 +42,14 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     int numberOfPoints = 1000; // 100 s of data at 10 points a second
     public ISeries[] SeriesCollection { get; private set; } = Array.Empty<ISeries>();
+    // [GRAPHICS] legend names: what each analog input measures on the V6 board
+    readonly string[] channelNames =
+    {
+        "A0 Panel +", "A1 Supercap +", "A2 Supercap − (shunt)", "A3 LED2 anode", "A4 LED1 anode", "A5 Current amp"
+    };
+    // Y axis in millivolts, X axis counts packets (10 a second)
+    public Axis[] SolarYAxes { get; } = { new Axis { Name = "Voltage (mV)" } };
+    public Axis[] SolarXAxes { get; } = { new Axis { Name = "Samples (10 per second)" } };
     void SetupGraphView()
     {
         var series = new ISeries[6];
@@ -50,7 +58,7 @@ public partial class MainViewModel : ObservableObject
             channelData[i] = new ObservableCollection<double>();
             series[i] = new LineSeries<double>
             {
-                Name = $"A0{i}",
+                Name = channelNames[i],
                 Values = channelData[i],
                 Stroke = new SolidColorPaint(channelColors[i]) { StrokeThickness = 3 },
                 GeometryFill = null, // no dot at each point
